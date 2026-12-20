@@ -604,7 +604,7 @@ export function DesktopChaos({
           const win = windows.find((w) => w.slot === slotIdx);
           if (!win) {
             return (
-              <div key={slotIdx} className="desktop-slot-empty">
+              <div key={`empty-${slotIdx}`} className="desktop-slot-empty">
                 <span style={{ opacity: 0.16, fontSize: 15 }}>
                   {slotIdx === 0
                     ? '📁 Planilhas'
@@ -629,7 +629,7 @@ export function DesktopChaos({
               : 'DEU RUIM NO TRAMPO! -1 ❤️';
 
           return (
-            <div key={win.id} className={`os-window ${win.isBonus ? 'bonus' : ''}`}>
+            <div key={`win-${win.id}`} className={`os-window ${win.isBonus ? 'bonus' : ''}`}>
               <div className="os-titlebar" style={{ background: win.headerColor }}>
                 <span className="os-title-text">{win.title}</span>
                 <button
