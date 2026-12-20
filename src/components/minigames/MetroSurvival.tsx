@@ -340,6 +340,8 @@ export function MetroSurvival({ day, weather, hasNoiseCancel, onComplete }: Metr
   const keysRef = useRef({ up: false, down: false, left: false, right: false });
   const pointerTargetRef = useRef<{ x: number; y: number } | null>(null);
   const doneRef = useRef(false);
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -449,7 +451,7 @@ export function MetroSurvival({ day, weather, hasNoiseCancel, onComplete }: Metr
       const bumpPenalty = bumps * (hasNoiseCancel ? 2 : 4);
       const wrongPenalty = wrongTrains * 6;
 
-      onComplete({
+      onCompleteRef.current({
         success: won,
         score: won
           ? Math.max(100, 340 - bumps * 20 - wrongTrains * 45 + Math.round(timeRemaining * 8))
@@ -696,7 +698,7 @@ export function MetroSurvival({ day, weather, hasNoiseCancel, onComplete }: Metr
 
     animId = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(animId);
-  }, [started, day, weather, hasNoiseCancel, onComplete]);
+  }, [started, day, weather, hasNoiseCancel]);
 
   const handleCanvasPointer = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!started) return;
@@ -731,101 +733,122 @@ export function MetroSurvival({ day, weather, hasNoiseCancel, onComplete }: Metr
         </div>
       </div>
 
-      <div className="canvas-wrapper">
-        <canvas
-          ref={canvasRef}
-          width={W}
-          height={H}
-          className="pixel-canvas"
-          onPointerDown={handleCanvasPointer}
-          onPointerMove={(e) => {
-            if (e.buttons > 0) handleCanvasPointer(e);
-          }}
-          onPointerUp={() => {
-            pointerTargetRef.current = null;
-          }}
-          onPointerLeave={() => {
-            pointerTargetRef.current = null;
-          }}
-        />
-        {!started && (
-          <div
-            style={{
-              position: 'absolute',
-              inset: 0,
-              background: 'rgba(13, 11, 24, 0.9)',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: 16,
-              textAlign: 'center',
-              gap: 10,
+      {!started ? (
+        <div className="pixel-box" style={{ textAlign: 'center', padding: 18 }}>
+          <div className="pixel-title" style={{ fontSize: 13, color: '#eab308', marginBottom: 10 }}>
+            🚇 HORA DA BALDEAÇÃO EM SÃO PAULO!
+          </div>
+          <p style={{ maxWidth: 500, fontSize: 20, margin: '0 auto 10px' }}>
+            Leia a placa no topo e leve a Carol até a <strong>linha / saída certa</strong> sem esbarrar na multidão!
+            Se entrar na porta errada, ela pega o <strong>metrô errado</strong> e perde tempo voltando!
+          </p>
+          <div style={{ fontSize: 17, color: '#b6b0d6', marginBottom: 14 }}>
+            PC: Setas ou WASD • Celular: arraste o dedo na estação ou use os botões direcionais
+          </div>
+          <button
+            className="pixel-btn gold"
+            style={{ fontSize: 11, padding: '13px 20px' }}
+            onClick={() => {
+              audio.playClick();
+              setStarted(true);
             }}
           >
-            <div className="pixel-title" style={{ fontSize: 13, color: '#eab308' }}>
-              HORA DA BALDEAÇÃO EM SÃO PAULO!
-            </div>
-            <div style={{ maxWidth: 500, fontSize: 20 }}>
-              Leia a placa no topo e leve a Carol até a <strong>linha / saída certa</strong> sem esbarrar na multidão!
-              Se entrar na porta errada, ela pega o <strong>metrô errado</strong> e perde tempo voltando!
-            </div>
-            <div style={{ fontSize: 17, color: '#b6b0d6' }}>
-              PC: Setas ou WASD • Celular: arraste o dedo na estação ou use os botões abaixo
-            </div>
-            <button
-              className="pixel-btn gold"
-              onClick={() => {
-                audio.playClick();
-                setStarted(true);
+            ▶ EMBARCAR NO METRÔ!
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="canvas-wrapper">
+            <canvas
+              ref={canvasRef}
+              width={W}
+              height={H}
+              className="pixel-canvas"
+              style={{ touchAction: 'none' }}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                handleCanvasPointer(e);
               }}
+              onPointerMove={(e) => {
+                if (e.pointerType === 'touch' || e.buttons > 0) {
+                  e.preventDefault();
+                  handleCanvasPointer(e);
+                }
+              }}
+              onPointerUp={() => {
+                pointerTargetRef.current = null;
+              }}
+              onPointerCancel={() => {
+                pointerTargetRef.current = null;
+              }}
+              onPointerLeave={() => {
+                pointerTargetRef.current = null;
+              }}
+            />
+          </div>
+
+          <div className="dpad-grid">
+            <div />
+            <button
+              type="button"
+              className="touch-btn"
+              style={{ minHeight: 44 }}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                keysRef.current.up = true;
+              }}
+              onPointerUp={() => (keysRef.current.up = false)}
+              onPointerCancel={() => (keysRef.current.up = false)}
+              onPointerLeave={() => (keysRef.current.up = false)}
             >
-              ▶ EMBARCAR NO METRÔ!
+              ▲
+            </button>
+            <div />
+            <button
+              type="button"
+              className="touch-btn"
+              style={{ minHeight: 44 }}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                keysRef.current.left = true;
+              }}
+              onPointerUp={() => (keysRef.current.left = false)}
+              onPointerCancel={() => (keysRef.current.left = false)}
+              onPointerLeave={() => (keysRef.current.left = false)}
+            >
+              ◀
+            </button>
+            <button
+              type="button"
+              className="touch-btn"
+              style={{ minHeight: 44 }}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                keysRef.current.down = true;
+              }}
+              onPointerUp={() => (keysRef.current.down = false)}
+              onPointerCancel={() => (keysRef.current.down = false)}
+              onPointerLeave={() => (keysRef.current.down = false)}
+            >
+              ▼
+            </button>
+            <button
+              type="button"
+              className="touch-btn"
+              style={{ minHeight: 44 }}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                keysRef.current.right = true;
+              }}
+              onPointerUp={() => (keysRef.current.right = false)}
+              onPointerCancel={() => (keysRef.current.right = false)}
+              onPointerLeave={() => (keysRef.current.right = false)}
+            >
+              ▶
             </button>
           </div>
-        )}
-      </div>
-
-      <div className="dpad-grid">
-        <div />
-        <button
-          className="touch-btn"
-          style={{ minHeight: 44 }}
-          onPointerDown={() => (keysRef.current.up = true)}
-          onPointerUp={() => (keysRef.current.up = false)}
-          onPointerLeave={() => (keysRef.current.up = false)}
-        >
-          ▲
-        </button>
-        <div />
-        <button
-          className="touch-btn"
-          style={{ minHeight: 44 }}
-          onPointerDown={() => (keysRef.current.left = true)}
-          onPointerUp={() => (keysRef.current.left = false)}
-          onPointerLeave={() => (keysRef.current.left = false)}
-        >
-          ◀
-        </button>
-        <button
-          className="touch-btn"
-          style={{ minHeight: 44 }}
-          onPointerDown={() => (keysRef.current.down = true)}
-          onPointerUp={() => (keysRef.current.down = false)}
-          onPointerLeave={() => (keysRef.current.down = false)}
-        >
-          ▼
-        </button>
-        <button
-          className="touch-btn"
-          style={{ minHeight: 44 }}
-          onPointerDown={() => (keysRef.current.right = true)}
-          onPointerUp={() => (keysRef.current.right = false)}
-          onPointerLeave={() => (keysRef.current.right = false)}
-        >
-          ▶
-        </button>
-      </div>
+        </>
+      )}
     </div>
   );
 }

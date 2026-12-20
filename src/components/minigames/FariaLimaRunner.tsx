@@ -83,6 +83,8 @@ export function FariaLimaRunner({
 
   const keysRef = useRef({ jump: false, duck: false });
   const finishedRef = useRef(false);
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
 
   const triggerJump = () => {
     keysRef.current.jump = true;
@@ -202,7 +204,7 @@ export function FariaLimaRunner({
         if (won) audio.playSuccess();
         else audio.playHit();
 
-        onComplete({
+        onCompleteRef.current({
           success: won,
           score: Math.max(50, Math.round(busProgress * 3 + coinsCollected * 25 + day * 8 - hits * 35)),
           energyDelta: baseEnergy - hitEnergyPenalty + coffeesCollected * 8,
@@ -219,7 +221,7 @@ export function FariaLimaRunner({
         if (survivedWell) audio.playSuccess();
         else audio.playHit();
 
-        onComplete({
+        onCompleteRef.current({
           success: survivedWell,
           score: Math.max(40, 220 + day * 12 + coinsCollected * 30 - hits * 40),
           energyDelta: baseEnergy - hitEnergyPenalty + coffeesCollected * 8,
@@ -695,7 +697,7 @@ export function FariaLimaRunner({
 
     animId = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(animId);
-  }, [started, day, weather, mode, hasSneakers, hasUmbrella, onComplete, tier.label]);
+  }, [started, day, weather, mode, hasSneakers, hasUmbrella, tier.label]);
 
   return (
     <div>
@@ -712,84 +714,79 @@ export function FariaLimaRunner({
         </div>
       </div>
 
-      <div
-        className="canvas-wrapper"
-        onPointerDown={() => {
-          if (!started) setStarted(true);
-          else triggerJump();
-        }}
-      >
-        <canvas ref={canvasRef} width={CANVAS_W} height={CANVAS_H} className="pixel-canvas" />
-        {!started && (
-          <div
-            style={{
-              position: 'absolute',
-              inset: 0,
-              background: 'rgba(13, 11, 24, 0.88)',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: 16,
-              textAlign: 'center',
-              gap: 10,
+      {!started ? (
+        <div className="pixel-box" style={{ textAlign: 'center', padding: 18 }}>
+          <div className="pixel-label" style={{ color: tier.color, marginBottom: 6 }}>
+            {tier.label} • DIA {day}
+          </div>
+          <div className="pixel-title" style={{ fontSize: 13, color: '#ffd166', marginBottom: 10 }}>
+            {mode === 'bus_chase' ? 'O ÔNIBUS PASSOU MAIS CEDO!' : '🏃‍♀️ CAMINHO PRA FARIA LIMA'}
+          </div>
+          <p style={{ maxWidth: 490, fontSize: 20, margin: '0 auto 10px' }}>
+            {mode === 'bus_chase'
+              ? 'Desvie dos obstáculos enquanto acelera para alcançar o ônibus antes que ele fuja!'
+              : 'A corrida acelera durante o trajeto e fica mais intensa nos dias avançados! Pule obstáculos e abaixe dos pombos até chegar na portinha do serviço!'}
+          </p>
+          <div style={{ fontSize: 17, color: '#b6b0d6', marginBottom: 14 }}>
+            PC: Espaço / ↑ (Pular) e ↓ (Abaixar) • Celular: botões abaixo ou toque na tela
+          </div>
+          <button
+            className="pixel-btn primary"
+            style={{ fontSize: 11, padding: '13px 20px' }}
+            onClick={() => {
+              audio.playClick();
+              setStarted(true);
             }}
           >
-            <div className="pixel-label" style={{ color: tier.color }}>
-              {tier.label} • DIA {day}
-            </div>
-            <div className="pixel-title" style={{ fontSize: 13, color: '#ffd166' }}>
-              {mode === 'bus_chase' ? 'O ÔNIBUS PASSOU MAIS CEDO!' : 'CAMINHO PRA FARIA LIMA'}
-            </div>
-            <div style={{ maxWidth: 490, fontSize: 20 }}>
-              {mode === 'bus_chase'
-                ? 'Desvie dos obstáculos enquanto acelera para alcançar o ônibus antes que ele fuja!'
-                : 'A corrida acelera durante o trajeto e fica cada vez mais intensa nos dias avançados! Pule obstáculos e abaixe dos pombos!'}
-            </div>
-            <div style={{ fontSize: 17, color: '#b6b0d6' }}>
-              PC: Espaço / ↑ (Pular) e ↓ (Abaixar) • Celular: botões abaixo ou toque na tela
-            </div>
+            ▶ COMEÇAR CORRIDA!
+          </button>
+        </div>
+      ) : (
+        <>
+          <div
+            className="canvas-wrapper"
+            onPointerDown={(e) => {
+              e.preventDefault();
+              triggerJump();
+            }}
+          >
+            <canvas ref={canvasRef} width={CANVAS_W} height={CANVAS_H} className="pixel-canvas" style={{ touchAction: 'none' }} />
+          </div>
+
+          <div className="touch-controls">
             <button
-              className="pixel-btn primary"
-              onClick={(e) => {
-                e.stopPropagation();
-                audio.playClick();
-                setStarted(true);
+              type="button"
+              className="touch-btn"
+              onPointerDown={(e) => {
+                e.preventDefault();
+                keysRef.current.duck = true;
+              }}
+              onPointerUp={() => {
+                keysRef.current.duck = false;
+              }}
+              onPointerCancel={() => {
+                keysRef.current.duck = false;
+              }}
+              onPointerLeave={() => {
+                keysRef.current.duck = false;
               }}
             >
-              ▶ COMEÇAR CORRIDA!
+              ⬇ ABAIXAR (POMBOS)
+            </button>
+            <button
+              type="button"
+              className="touch-btn"
+              style={{ background: '#8b1e3f' }}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                triggerJump();
+              }}
+            >
+              ⬆ PULAR OBSTÁCULO
             </button>
           </div>
-        )}
-      </div>
-
-      <div className="touch-controls">
-        <button
-          className="touch-btn"
-          onPointerDown={() => {
-            if (!started) setStarted(true);
-            else keysRef.current.duck = true;
-          }}
-          onPointerUp={() => {
-            keysRef.current.duck = false;
-          }}
-          onPointerLeave={() => {
-            keysRef.current.duck = false;
-          }}
-        >
-          ⬇ ABAIXAR (POMBOS)
-        </button>
-        <button
-          className="touch-btn"
-          style={{ background: '#8b1e3f' }}
-          onPointerDown={() => {
-            if (!started) setStarted(true);
-            else triggerJump();
-          }}
-        >
-          ⬆ PULAR OBSTÁCULO
-        </button>
-      </div>
+        </>
+      )}
     </div>
   );
 }

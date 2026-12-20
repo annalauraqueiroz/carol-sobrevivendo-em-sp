@@ -1033,155 +1033,130 @@ export function EndlessFariaLima({
         )}
       </div>
 
-      <div className="canvas-wrapper">
-        <canvas
-          ref={canvasRef}
-          width={W}
-          height={H}
-          className="pixel-canvas"
-          style={{ touchAction: 'none' }}
-          onPointerDown={handleTouchStart}
-          onPointerUp={handleTouchEnd}
-        />
-
-        {!started && !arcadeSummary && (
-          <div
+      {!started && !arcadeSummary ? (
+        <div className="pixel-box" style={{ textAlign: 'center', padding: 18 }}>
+          <div className="pixel-title" style={{ fontSize: 13, color: '#ffd166', marginBottom: 10 }}>
+            🏃‍♀️ FARIA LIMA SURFERS!
+          </div>
+          <p style={{ maxWidth: 520, fontSize: 19, margin: '0 auto 10px' }}>
+            {mode === 'work_day'
+              ? 'Troque entre as 3 faixas para desviar dos ônibus, pule poças/barreiras e abaixe nas placas! Quanto mais metros, mais R$ você fatura hoje!'
+              : 'Estilo Subway Surfers em São Paulo! Desvie dos ônibus nas 3 faixas, pule barreiras/enchentes, abaixe nas placas e pegue ☕ Café Turbo e 🍨 Gelato (+❤️)!'}
+          </p>
+          <div style={{ fontSize: 17, color: '#b6b0d6', marginBottom: 14 }}>
+            PC: ← → (Faixas), ↑/Espaço (Pular), ↓ (Abaixar) • Celular: arraste na pista ou use os botões!
+          </div>
+          <button
+            className="pixel-btn primary"
+            style={{ fontSize: 11, padding: '13px 20px' }}
             onClick={() => {
               audio.playClick();
               setStarted(true);
             }}
-            style={{
-              position: 'absolute',
-              inset: 0,
-              background: 'rgba(13, 11, 24, 0.78)',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: 16,
-              textAlign: 'center',
-              gap: 9,
-              cursor: 'pointer',
-            }}
           >
-            <div className="pixel-title" style={{ fontSize: 13, color: '#ffd166' }}>
-              🏃‍♀️ FARIA LIMA SURFERS!
-            </div>
-            <div style={{ maxWidth: 520, fontSize: 19 }}>
-              {mode === 'work_day'
-                ? 'Troque entre as 3 faixas para desviar dos ônibus, pule poças/barreiras e abaixe nas placas! Quanto mais metros, mais R$ você fatura hoje!'
-                : 'Estilo Subway Surfers em São Paulo! Desvie dos ônibus nas 3 faixas, pule barreiras/enchentes, abaixe nas placas e pegue ☕ Café Turbo e 🍨 Gelato (+❤️)!'}
-            </div>
-            <div style={{ fontSize: 17, color: '#b6b0d6' }}>
-              PC: ← → (Faixas), ↑/Espaço (Pular), ↓ (Abaixar) • Celular: arraste na tela ou use os botões!
-            </div>
+            ▶ COMEÇAR CORRIDA!
+          </button>
+        </div>
+      ) : arcadeSummary ? (
+        <div className="pixel-box" style={{ textAlign: 'center', padding: 18 }}>
+          <div
+            className="pixel-title"
+            style={{ fontSize: 14, color: arcadeSummary.isNewBest ? '#06d6a0' : '#ffd166', marginBottom: 10 }}
+          >
+            {arcadeSummary.isNewBest ? '🏆 NOVO RECORDE EM SP!!' : '💥 FIM DA CORRIDA!'}
+          </div>
+          <div style={{ fontSize: 22, marginBottom: 6 }}>
+            Distância: <strong style={{ color: '#06d6a0' }}>{arcadeSummary.meters}m</strong> •{' '}
+            Moedas: <strong style={{ color: '#ffd166' }}>{arcadeSummary.coins}</strong> •{' '}
+            Pontos: <strong>{arcadeSummary.score}</strong>
+          </div>
+          <div style={{ fontSize: 17, color: '#b6b0d6', marginBottom: 14 }}>
+            Chegou até: {arcadeSummary.zone}
+          </div>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
             <button
               className="pixel-btn primary"
-              onClick={(e) => {
-                e.stopPropagation();
+              onClick={() => {
                 audio.playClick();
+                setArcadeSummary(null);
+                setRunId((r) => r + 1);
                 setStarted(true);
               }}
             >
-              ▶ COMEÇAR CORRIDA!
+              🔄 SÓ MAIS UMA!
             </button>
-          </div>
-        )}
-
-        {arcadeSummary && (
-          <div
-            style={{
-              position: 'absolute',
-              inset: 0,
-              background: 'rgba(13, 11, 24, 0.93)',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: 14,
-              textAlign: 'center',
-              gap: 8,
-            }}
-          >
-            <div className="pixel-title" style={{ fontSize: 14, color: arcadeSummary.isNewBest ? '#06d6a0' : '#ffd166' }}>
-              {arcadeSummary.isNewBest ? '🏆 NOVO RECORDE EM SP!!' : '💥 FIM DA CORRIDA!'}
-            </div>
-            <div style={{ fontSize: 22 }}>
-              Distância: <strong style={{ color: '#06d6a0' }}>{arcadeSummary.meters}m</strong> •{' '}
-              Moedas: <strong style={{ color: '#ffd166' }}>{arcadeSummary.coins}</strong> •{' '}
-              Pontos: <strong>{arcadeSummary.score}</strong>
-            </div>
-            <div style={{ fontSize: 17, color: '#b6b0d6' }}>Chegou até: {arcadeSummary.zone}</div>
-            <div style={{ display: 'flex', gap: 10, marginTop: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
+            {onExitArcade && (
               <button
-                className="pixel-btn primary"
-                onClick={(e) => {
-                  e.stopPropagation();
+                className="pixel-btn"
+                onClick={() => {
                   audio.playClick();
-                  setArcadeSummary(null);
-                  setRunId((r) => r + 1);
-                  setStarted(true);
+                  onExitArcade();
                 }}
               >
-                🔄 SÓ MAIS UMA!
+                🏠 MENU
               </button>
-              {onExitArcade && (
-                <button
-                  className="pixel-btn"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    audio.playClick();
-                    onExitArcade();
-                  }}
-                >
-                  🏠 MENU
-                </button>
-              )}
-            </div>
+            )}
           </div>
-        )}
-      </div>
+        </div>
+      ) : (
+        <>
+          <div className="canvas-wrapper">
+            <canvas
+              ref={canvasRef}
+              width={W}
+              height={H}
+              className="pixel-canvas"
+              style={{ touchAction: 'none' }}
+              onPointerDown={handleTouchStart}
+              onPointerUp={handleTouchEnd}
+            />
+          </div>
 
-      {/* 4 Subway-Surfers Arcade Controls for Mobile & Mouse */}
-      <div className="touch-controls" style={{ gap: 6 }}>
-        <button
-          className="touch-btn"
-          onPointerDown={() => {
-            if (!started && !arcadeSummary) setStarted(true);
-            else moveLeft();
-          }}
-        >
-          ◀ ESQ
-        </button>
-        <button
-          className="touch-btn"
-          onPointerDown={() => {
-            if (!started && !arcadeSummary) setStarted(true);
-            else triggerDuck();
-          }}
-        >
-          ⬇ ABAIXAR
-        </button>
-        <button
-          className="touch-btn"
-          style={{ background: '#8b1e3f' }}
-          onPointerDown={() => {
-            if (!started && !arcadeSummary) setStarted(true);
-            else triggerJump();
-          }}
-        >
-          ⬆ PULAR
-        </button>
-        <button
-          className="touch-btn"
-          onPointerDown={() => {
-            if (!started && !arcadeSummary) setStarted(true);
-            else moveRight();
-          }}
-        >
-          DIR ▶
-        </button>
-      </div>
+          <div className="touch-controls" style={{ gap: 6 }}>
+            <button
+              type="button"
+              className="touch-btn"
+              onPointerDown={(e) => {
+                e.preventDefault();
+                moveLeft();
+              }}
+            >
+              ◀ ESQ
+            </button>
+            <button
+              type="button"
+              className="touch-btn"
+              onPointerDown={(e) => {
+                e.preventDefault();
+                triggerDuck();
+              }}
+            >
+              ⬇ ABAIXAR
+            </button>
+            <button
+              type="button"
+              className="touch-btn"
+              style={{ background: '#8b1e3f' }}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                triggerJump();
+              }}
+            >
+              ⬆ PULAR
+            </button>
+            <button
+              type="button"
+              className="touch-btn"
+              onPointerDown={(e) => {
+                e.preventDefault();
+                moveRight();
+              }}
+            >
+              DIR ▶
+            </button>
+          </div>
+        </>
+      )}
 
       {mode === 'arcade' && topRuns.length > 0 && (
         <div className="pixel-box" style={{ marginTop: 12 }}>
